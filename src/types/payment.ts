@@ -27,6 +27,7 @@ export type PaymentFormTouched = Partial<
 >
 
 export interface PaymentPayload {
+  transactionId: string
   cardholderName: string
   cardNumber: string
   expiryMonth: string
