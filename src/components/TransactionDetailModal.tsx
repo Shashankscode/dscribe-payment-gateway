@@ -43,6 +43,12 @@ export function TransactionDetailModal({
       className="transaction-dialog"
       aria-labelledby="transaction-dialog-title"
       onClick={closeFromBackdrop}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          onClose()
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

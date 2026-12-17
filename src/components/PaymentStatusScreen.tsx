@@ -59,6 +59,9 @@ export function PaymentStatusScreen({
       {(status === 'Failed' || status === 'Timeout') && (
         <>
           <p>{errorMessage ?? 'The payment could not be completed.'}</p>
+          <p>
+            Attempt {attemptCount} of {maxAttempts}.
+          </p>
           {canRetry ? (
             <button className="text-button" type="button" onClick={onRetry}>
               Retry payment ({attemptCount}/{maxAttempts})
