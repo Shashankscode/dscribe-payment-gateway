@@ -8,7 +8,9 @@ A responsive card-checkout demonstration built with React, TypeScript, and Redux
 
 - Responsive checkout: payment form and live card preview alongside transaction history on desktop, with a single-column stack on narrow screens.
 - Client-side validation for cardholder name, supported card number length, expiry, CVV, currency, and positive payment amount.
+- Per-field real-time/blur validation, with submission disabled until the entire form is valid and while a payment is in progress.
 - Live card brand, formatted number, name, and expiry preview as the form is filled.
+- Clickable transaction history entries with an accessible full-detail dialog.
 - Mock gateway outcomes with processing, success, failure, and timeout feedback.
 - Idempotent retries capped at three attempts for a payment.
 - Transaction history persisted in browser `localStorage`, including masked card details rather than the full card number or CVV.
@@ -36,13 +38,13 @@ The production files are generated in `dist/`.
 | Folder | Responsibility |
 | --- | --- |
 | `src/types/` | Shared TypeScript types for card brands, payment form values, payment lifecycle states, payloads, and transaction records. |
-| `src/utils/` | Card brand detection, card/expiry formatting, currency formatting, and form validation. |
+| `src/utils/` | Card brand detection, card/expiry formatting, currency formatting, form validation, and conversion from validated form values to a payment input. |
 | `src/services/` | `mockGateway.ts`, a simulated asynchronous payment service that accepts an abort signal. |
 | `src/store/` | Redux Toolkit store, payment slice/thunk, and guarded transaction storage helpers. |
 | `src/hooks/` | Typed Redux `useAppDispatch` and `useAppSelector` hooks. |
-| `src/components/` | Location for reusable UI components. It is currently empty; the payment form, preview, and transaction history are composed in `src/App.tsx` to avoid duplicate rendering. |
+| `src/components/` | `PaymentForm.tsx` owns field-level interaction and validation feedback; `LiveCardPreview.tsx` mirrors the form; `PaymentStatusScreen.tsx` announces lifecycle changes and provides retry actions; `TransactionHistory.tsx` lists saved records; `TransactionDetailModal.tsx` shows the selected record's complete safe-to-display details. |
 
-`src/main.tsx` mounts the application under React Strict Mode and the Redux Provider. `src/App.tsx` composes the semantic page landmarks and reads/writes payment state through the typed hooks. `src/App.css` defines the responsive workspace and component styles; `src/index.css` contains global defaults.
+`src/main.tsx` mounts the application under React Strict Mode and the Redux Provider. `src/App.tsx` is a thin layout shell that composes the semantic landmarks and connects components to the typed Redux hooks. `src/utils/paymentForm.ts` supplies initial form values and creates the normalized payment input. `src/App.css` defines the responsive workspace and component styles; `src/index.css` contains global defaults.
 
 ## State and architecture decisions
 
@@ -75,7 +77,7 @@ These are deterministic branches of a local simulation, not production gateway b
 
 ### Accessibility and focus
 
-Form controls have programmatic labels and associate validation messages with invalid controls. On invalid submit, focus moves to the first invalid field. After a payment outcome, focus moves to the result announcement; retry and new-payment actions remain keyboard operable. Focus indicators, sufficient text contrast, live status announcements, and reduced-motion styles are provided.
+Form controls have visible programmatic labels and associate field-level validation messages with invalid controls. Invalid submissions remain disabled; if a form is submitted through another mechanism, focus moves to the first invalid field without displaying every field error at once. After a payment outcome, focus moves directly to the status heading. The transaction detail dialog supports keyboard dismissal and receives focus when opened; retry and new-payment actions remain keyboard operable. Focus indicators, sufficient text contrast, live status announcements, and reduced-motion styles are provided.
 
 ## Links
 

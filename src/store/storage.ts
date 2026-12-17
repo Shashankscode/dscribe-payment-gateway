@@ -26,13 +26,41 @@ function isTransaction(value: unknown): value is Transaction {
 
   return (
     typeof transaction.id === 'string' &&
+    transaction.id.length > 0 &&
     typeof transaction.amount === 'number' &&
+    Number.isFinite(transaction.amount) &&
     currencies.includes(transaction.currency as Currency) &&
     paymentStatuses.includes(transaction.status as PaymentStatus) &&
     cardBrands.includes(transaction.cardBrand as CardBrand) &&
     typeof transaction.maskedCardNumber === 'string' &&
-    typeof transaction.createdAt === 'string'
+    /^[•\s]*\d{0,4}$/u.test(transaction.maskedCardNumber) &&
+    typeof transaction.createdAt === 'string' &&
+    !Number.isNaN(Date.parse(transaction.createdAt))
   )
+}
+
+function sanitizeTransaction(transaction: Transaction): Transaction {
+  return {
+    id: transaction.id,
+    amount: transaction.amount,
+    currency: transaction.currency,
+    status: transaction.status,
+    cardBrand: transaction.cardBrand,
+    maskedCardNumber: transaction.maskedCardNumber,
+    createdAt: transaction.createdAt,
+  }
+}
+
+function uniqueTransactions(transactions: Transaction[]): Transaction[] {
+  const byId = new Map<string, Transaction>()
+
+  for (const transaction of transactions) {
+    if (!byId.has(transaction.id)) {
+      byId.set(transaction.id, sanitizeTransaction(transaction))
+    }
+  }
+
+  return Array.from(byId.values())
 }
 
 export function loadTransactions(): Transaction[] {
@@ -54,10 +82,28 @@ export function loadTransactions(): Transaction[] {
       return []
     }
 
-    const transactions = parsed.filter(isTransaction)
+    const validTransactions = parsed.filter(isTransaction)
+    const transactions = uniqueTransactions(validTransactions)
+    const normalizedTransactions = JSON.stringify(transactions)
 
-    if (transactions.length !== parsed.length) {
-      console.warn('Some stored payment transactions were invalid and ignored.')
+    if (
+      validTransactions.length !== parsed.length ||
+      transactions.length !== validTransactions.length
+    ) {
+      console.warn(
+        'Some stored payment transactions were invalid or duplicated and ignored.',
+      )
+    }
+
+    if (normalizedTransactions !== storedTransactions) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, normalizedTransactions)
+      } catch (error) {
+        console.error(
+          'Unable to clean stored payment transactions in localStorage.',
+          error,
+        )
+      }
     }
 
     return transactions
@@ -73,7 +119,10 @@ export function saveTransactions(transactions: Transaction[]): void {
       return
     }
 
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions))
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(uniqueTransactions(transactions)),
+    )
   } catch (error) {
     console.error('Unable to save payment transactions to localStorage.', error)
   }
