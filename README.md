@@ -81,5 +81,5 @@ Form controls have visible programmatic labels and associate field-level validat
 
 ## Links
 
-- Live demo: `[YOUR_LIVE_DEMO_URL]`
-- Repository: `[YOUR_REPOSITORY_URL]`
+- Live demo: `(https://dscribe-payment-gateway-rho.vercel.app/)`
+- Repository: `https://github.com/Shashankscode/dscribe-payment-gatewa`
